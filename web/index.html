@@ -1,0 +1,577 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ContactFlow</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2064%2064%22%3E%3Crect%20width=%2264%22%20height=%2264%22%20rx=%2215%22%20fill=%22%232340C8%22/%3E%3Ccircle%20cx=%2232%22%20cy=%2224%22%20r=%2210%22%20fill=%22%23fff%22/%3E%3Cpath%20d=%22M12%2054c0-11%209-18%2020-18s20%207%2020%2018z%22%20fill=%22%23fff%22/%3E%3C/svg%3E">
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Agenda de contatos online: cadastre, pesquise, edite e favorite contatos pessoais e profissionais. Lista agrupada por letra como uma caderneta de endereços, com painel de resumo, filtros por categoria, importação e exportação em CSV, backup e tema claro ou escuro. Também chamada de address book ou gerenciador de contatos.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Public+Sans:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light}
+/* Layout: menu lateral fixo, lista agrupada por letra com régua A–Z (como as abas de uma caderneta) e painel de detalhes ao lado. No celular o menu vira uma faixa no topo e os detalhes abrem em tela cheia. */
+:root{
+  --paper:#ECEFEA; --surface:#F8F9F6; --sunk:#E2E6DF;
+  --ink:#16202B; --ink-2:#4F5B66; --line:#D3D9D0;
+  --accent:#2340C8; --accent-ink:#FFFFFF; --accent-soft:#DFE5FA;
+  --gold:#A8640A; --danger:#B3261E; --ok:#17734C;
+  --c0:#2456C7; --c1:#C2306A; --c2:#167A52; --c3:#B85A0E; --c4:#6B3FC2; --c5:#5B6670;
+  --font-display:'Bricolage Grotesque','Segoe UI',system-ui,sans-serif;
+  --font-body:'Public Sans','Segoe UI',system-ui,sans-serif;
+  --gut:16px; --r:10px;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#11161C; --surface:#19202A; --sunk:#222B36;
+  --ink:#E9EDF0; --ink-2:#A0ABB6; --line:#2B3541;
+  --accent:#8EA2FF; --accent-ink:#0D1233; --accent-soft:#232C57;
+  --gold:#F0B24B; --danger:#FF8A80; --ok:#5FD6A0;
+  --c0:#7FA8FF; --c1:#FF86B3; --c2:#52D69F; --c3:#FFA55E; --c4:#B696FF; --c5:#A7B1BC;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#11161C; --surface:#19202A; --sunk:#222B36;
+  --ink:#E9EDF0; --ink-2:#A0ABB6; --line:#2B3541;
+  --accent:#8EA2FF; --accent-ink:#0D1233; --accent-soft:#232C57;
+  --gold:#F0B24B; --danger:#FF8A80; --ok:#5FD6A0;
+  --c0:#7FA8FF; --c1:#FF86B3; --c2:#52D69F; --c3:#FFA55E; --c4:#B696FF; --c5:#A7B1BC;
+  color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font:15px/1.5 var(--font-body);min-height:100vh}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+h1,h2,h3{font-family:var(--font-display);margin:0;text-wrap:balance}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+svg.i.fill{fill:currentColor}
+.mark{width:11px;height:11px;fill:currentColor;flex:none}
+
+.app{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100vh}
+.side{position:sticky;top:0;align-self:start;min-height:100vh;display:flex;flex-direction:column;gap:20px;padding:24px 14px;background:var(--surface);border-right:1px solid var(--line)}
+.brand{font:800 1.45rem/1 var(--font-display);letter-spacing:-.02em;padding:0 10px;color:var(--ink)}
+.brand span{color:var(--accent)}
+.menu{display:flex;flex-direction:column;gap:2px}
+.menu button{display:flex;align-items:center;gap:10px;padding:9px 10px;border:0;border-radius:8px;background:none;text-align:left;color:var(--ink-2);font-weight:500}
+.menu button:hover{background:var(--sunk);color:var(--ink)}
+.menu button[aria-current="page"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.side-foot{margin-top:auto;display:flex;flex-direction:column;gap:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:38px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--surface);font-weight:500;transition:background .15s}
+.btn:hover{background:var(--sunk)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.btn.primary:hover{filter:brightness(1.08);background:var(--accent)}
+.btn.danger{color:var(--danger);border-color:color-mix(in srgb,var(--danger) 45%,var(--line))}
+.btn.danger.solid{background:var(--danger);border-color:var(--danger);color:var(--paper)}
+.btn.sm{min-height:32px;padding:0 10px;font-size:.88rem}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+
+.main{padding-block:28px 56px;padding-left:max(32px,env(safe-area-inset-left,0px));padding-right:max(32px,env(safe-area-inset-right,0px));min-width:0}
+.head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+.head h1{font-size:2.1rem;font-weight:700;letter-spacing:-.025em}
+.note{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 14px;margin-bottom:16px;border-radius:var(--r);background:var(--accent-soft);color:var(--ink);font-size:.92rem}
+.note.warn{background:color-mix(in srgb,var(--gold) 16%,var(--surface))}
+
+/* painel inicial */
+.ledger{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+.ledger>div{padding:18px 20px;border-left:1px solid var(--line)}
+.ledger>div:first-child{border-left:0}
+.ledger b{display:block;font:700 2.6rem/1 var(--font-display);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.ledger span{display:flex;align-items:center;gap:6px;margin-top:6px;color:var(--ink-2);font-size:.9rem}
+.ledger small{display:block;color:var(--ink-2);font-size:.78rem;margin-top:2px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px 20px;margin-top:16px}
+.panel h2{font-size:1.15rem;font-weight:650;margin-bottom:12px}
+.dist{display:flex;height:12px;border-radius:6px;overflow:hidden;gap:2px;background:var(--sunk)}
+.dist i{display:block;min-width:4px}
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.legend button,.chip{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface);font-size:.9rem}
+.legend button:hover,.chip:hover{background:var(--sunk)}
+.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.recent{list-style:none;margin:0;padding:0}
+.recent li{display:flex;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--line)}
+.recent li:first-child{border-top:0}
+.recent .grow{flex:1;min-width:0}
+.date{color:var(--ink-2);font-size:.85rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* lista de contatos */
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.search{flex:1 1 280px;position:relative;min-width:0}
+.search svg{position:absolute;left:12px;top:50%;translate:0 -50%;color:var(--ink-2)}
+.field,.search input,select{width:100%;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.search input{padding-left:38px}
+select{width:auto}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.split{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:16px;align-items:start}
+.listcard{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:6px 44px 14px 8px;min-height:200px}
+.group h3{position:sticky;top:0;z-index:1;margin:0;padding:14px 12px 4px;font:800 2.3rem/1 var(--font-display);color:var(--accent);letter-spacing:-.03em;background:linear-gradient(var(--surface) 75%,transparent);scroll-margin-top:8px}
+.row{display:flex;align-items:center;gap:12px;width:100%;padding:9px 12px;border:0;border-radius:8px;background:none;text-align:left}
+.row:hover{background:var(--sunk)}
+.row[aria-current="true"]{background:var(--accent-soft)}
+.avatar{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;font:700 .95rem var(--font-display);flex:none;background:color-mix(in srgb,var(--cc) 17%,var(--surface));color:var(--cc)}
+.avatar.lg{width:76px;height:76px;font-size:1.6rem}
+.row .who{flex:1;min-width:0}
+.row .nm{display:flex;align-items:center;gap:6px;font-weight:600}
+.row .nm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .sub{color:var(--ink-2);font-size:.86rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.catname{display:inline-flex;align-items:center;gap:6px;color:var(--cc);font-size:.85rem;font-weight:500;white-space:nowrap}
+.fav{color:var(--gold)}
+.rail{position:absolute;right:6px;top:10px;bottom:10px;display:flex;flex-direction:column;justify-content:space-between;align-items:center}
+.rail button{border:0;background:none;padding:0;width:28px;flex:1;max-height:24px;font:600 .72rem var(--font-body);color:var(--accent);border-radius:6px}
+.rail button:hover{background:var(--accent-soft)}
+.rail button:disabled{color:var(--line);cursor:default;background:none}
+.count{margin:10px 2px 0;color:var(--ink-2);font-size:.85rem}
+.empty{padding:44px 20px;text-align:center;color:var(--ink-2)}
+.empty h3{color:var(--ink);font-size:1.2rem;margin-bottom:6px}
+.empty .btn{margin-top:14px}
+
+.detail{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:22px 20px}
+.detail .top{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px}
+.detail h2{font-size:1.4rem;font-weight:700;overflow-wrap:anywhere}
+.detail .back{display:none}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0}
+.acts .wide{grid-column:1/-1}
+.acts .btn{padding:0 8px;font-size:.9rem;white-space:nowrap}
+dl{margin:0;display:grid;gap:12px}
+dt{color:var(--ink-2);font-size:.8rem}
+dd{margin:0;overflow-wrap:anywhere;white-space:pre-wrap}
+
+/* formulário */
+.form{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:22px;max-width:760px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid .full{grid-column:1/-1}
+label.l{display:block;font-weight:500;font-size:.88rem;margin-bottom:5px}
+.field:focus-visible,textarea:focus-visible{outline-offset:0}
+textarea.field{padding:10px 12px;min-height:96px;resize:vertical}
+.err{display:block;color:var(--danger);font-size:.84rem;margin-top:4px}
+.field[aria-invalid="true"]{border-color:var(--danger)}
+.check{display:flex;align-items:center;gap:10px;min-height:40px}
+.check input{width:18px;height:18px;accent-color:var(--accent)}
+.bar{display:flex;gap:8px;justify-content:flex-end;margin-top:20px;flex-wrap:wrap}
+
+/* dados */
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
+.cols .panel{margin:0}
+.panel p{margin:0 0 12px;color:var(--ink-2);font-size:.92rem}
+.panel textarea{width:100%;min-height:130px;margin-bottom:10px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--paper);font:.8rem/1.45 ui-monospace,Consolas,monospace}
+.panel .line{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input[type=file]{max-width:100%;font-size:.88rem}
+
+/* diálogo e aviso */
+#modal{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:color-mix(in srgb,var(--ink) 45%,transparent)}
+#modal[hidden]{display:none}
+.dlg{width:min(440px,100%);max-height:100%;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px}
+.dlg h2{font-size:1.25rem;margin-bottom:8px}
+.dlg p{margin:0;color:var(--ink-2);white-space:pre-line}
+.dlg .acts{display:flex;justify-content:flex-end;margin:20px 0 0}
+#toast{position:fixed;left:50%;translate:-50% 0;bottom:max(20px,env(safe-area-inset-bottom,0px));z-index:60;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;width:max-content;max-width:calc(100% - 32px)}
+.toast{padding:10px 16px;border-radius:10px;background:var(--ink);color:var(--paper);box-shadow:0 6px 24px rgb(0 0 0/.25);font-size:.92rem;animation:in .18s ease-out}
+.toast.bad{background:var(--danger);color:var(--paper)}
+@keyframes in{from{opacity:0;translate:0 8px}}
+
+@media (max-width:1060px){.split{grid-template-columns:minmax(0,1fr)}
+  .detail{display:none;position:fixed;inset:0;z-index:20;max-height:none;border-radius:0;border:0;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 32px max(16px,env(safe-area-inset-left,0px))}
+  .detail.open{display:block}
+  .detail .back{display:inline-flex;margin-bottom:10px}}
+@media (max-width:860px){
+  :root{--gut:16px}
+  .app{grid-template-columns:minmax(0,1fr)}
+  .side{position:static;min-height:0;flex-direction:row;flex-wrap:wrap;align-items:center;gap:10px 12px;padding:14px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));border-right:0;border-bottom:1px solid var(--line)}
+  .brand{padding:0;flex:1}
+  .side-foot{margin:0;order:2;flex-direction:row}
+  .side-foot .newbtn{display:none}
+  .menu{order:3;flex:1 0 100%;flex-direction:row;overflow-x:auto;gap:4px}
+  .menu button{white-space:nowrap}
+  .main{padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+  .head h1{font-size:1.7rem}
+  .ledger{grid-template-columns:1fr 1fr}
+  .ledger>div:nth-child(3){border-left:0}
+  .ledger>div:nth-child(n+3){border-top:1px solid var(--line)}
+  .grid{grid-template-columns:1fr}
+  .row .catname{display:none}
+  .listcard{padding-right:34px}
+  .rail button{width:22px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+body{margin:0}
+</style>
+
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand">Contact<span>Flow</span></div>
+    <nav class="menu" aria-label="Navegação" id="menu"></nav>
+    <div class="side-foot">
+      <button class="btn primary newbtn" data-go="novo" id="newbtn"></button>
+      <button class="btn" id="theme" aria-label="Alternar tema"></button>
+    </div>
+  </aside>
+  <main class="main" id="view"></main>
+</div>
+<div id="modal" hidden></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+/* ---------- utilidades ---------- */
+const $=(s,r=document)=>r.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const plain=s=>String(s??'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
+const P={home:'M3 11l9-8 9 8M5 10v10h14V10',users:'M16 20v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1M9.5 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM21 20v-1a4 4 0 0 0-3-3.9M16 4.2a3.5 3.5 0 0 1 0 6.6',star:'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z',plus:'M12 5v14M5 12h14',search:'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4',copy:'M9 9h10v11H9zM5 15V4h10',edit:'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4',trash:'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',db:'M12 5c4.4 0 8 1 8 2.5S16.4 10 12 10 4 9 4 7.5 7.6 5 12 5zM4 7.5v9C4 18 7.6 19 12 19s8-1 8-2.5v-9M4 12c0 1.5 3.6 2.5 8 2.5s8-1 8-2.5',sun:'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',moon:'M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z',back:'M15 5l-7 7 7 7'};
+const ic=(n,f)=>`<svg class="i${f?' fill':''}" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+const MK=['<circle cx="6" cy="6" r="5"/>','<path d="M6 10.5 1.4 6A2.9 2.9 0 0 1 6 2.6 2.9 2.9 0 0 1 10.6 6Z"/>','<path d="M6 1 11 10.5H1Z"/>','<rect x="1" y="1" width="10" height="10" rx="1.5"/>','<path d="M6 .8 11.2 6 6 11.2.8 6Z"/>','<path d="M3.2 1.5h5.6L11.5 6 8.8 10.5H3.2L.5 6Z"/>'];
+
+/* ---------- regras (as mesmas do sistema em Python) ---------- */
+const CATS=['Pessoal','Família','Amigos','Trabalho','Faculdade','Outros'];
+const PESSOAIS=['Pessoal','Família','Amigos'], PROFISSIONAIS=['Trabalho','Faculdade'];
+const UFS='AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ');
+const RE_TEL=/^(\+55[\s-]?)?(\([1-9]\d\)|[1-9]\d)[\s-]?(9\d{4}|[2-8]\d{3})[\s-]?\d{4}$/;
+const RE_TEL_INT=/^\+(?!55)[1-9](?:[\s().-]*\d){7,14}$/;
+const RE_MAIL=/^[A-Za-z0-9_%+-]+(\.[A-Za-z0-9_%+-]+)*@([A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/;
+const telOk=t=>RE_TEL.test(t.trim())||RE_TEL_INT.test(t.trim());
+const mailOk=t=>RE_MAIL.test(t.trim());
+const normTel=t=>{let d=t.replace(/\D/g,'');if(d.startsWith('55')&&(d.length===12||d.length===13))d=d.slice(2);return d};
+const cx=c=>Math.max(0,CATS.indexOf(c));
+const catStyle=c=>`--cc:var(--c${cx(c)})`;
+const catTag=c=>`<span class="catname" style="${catStyle(c)}"><svg class="mark" viewBox="0 0 12 12" aria-hidden="true">${MK[cx(c)]}</svg>${esc(c)}</span>`;
+const iniciais=n=>{const p=n.trim().split(/\s+/);return((p[0]?.[0]||'?')+(p.length>1?p[p.length-1][0]:'')).toUpperCase()};
+const fmtData=iso=>{const d=new Date(iso);return isNaN(d)?iso:d.toLocaleDateString('pt-BR')+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})};
+
+function validar(c,ignoreId){
+  const e={};
+  if(!c.nome)e.nome='Informe o nome completo.';
+  if(!c.telefone)e.telefone='Informe o telefone.';
+  else if(!telOk(c.telefone))e.telefone='Telefone inválido. Exemplo: (85) 99999-1234.';
+  else{const d=normTel(c.telefone);const dup=db.contatos.find(x=>x.id!==ignoreId&&normTel(x.telefone)===d);
+    if(dup)e.telefone='Já existe um contato com este telefone: '+dup.nome+'.'}
+  if(c.email&&!mailOk(c.email))e.email='E-mail inválido. Exemplo: nome@dominio.com.';
+  if(!CATS.includes(c.categoria))e.categoria='Escolha uma categoria.';
+  return e;
+}
+
+/* ---------- armazenamento (localStorage, com aviso se o navegador bloquear) ---------- */
+const KEY='contactflow.v1';
+let db={next:1,contatos:[]}, storageOk=true;
+function salvar(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){storageOk=false}}
+function carregar(){
+  try{localStorage.setItem(KEY+'.t','1');localStorage.removeItem(KEY+'.t')}catch(e){storageOk=false}
+  try{const r=localStorage.getItem(KEY);if(r){const d=JSON.parse(r);if(d&&Array.isArray(d.contatos)){db=d;return}}}catch(e){}
+  semear();
+}
+function semear(){
+  const dias=n=>new Date(Date.now()-n*864e5-n*36e5).toISOString();
+  const ex=[
+    ['Marina Albuquerque','(85) 98811-2043','marina.albuquerque@exemplo.com','Rua Barão de Studart, 1200','Fortaleza','CE','Studio Vento','Arquiteta','Trabalho',1,'Reunião de obra toda quinta.',2],
+    ['Carlos Eduardo Lima','(85) 99724-5501','carlos.lima@exemplo.com','','Fortaleza','CE','','Aposentado','Família',1,'Tio Carlos. Aniversário em 14 de março.',5],
+    ['Beatriz Souza','(88) 99633-0187','bia.souza@exemplo.com','','Sobral','CE','UVA','Estudante','Faculdade',0,'Grupo do projeto de Engenharia de Software.',9],
+    ['Rafael Nunes','(85) 3261-4470','','Av. Beira Mar, 3000','Fortaleza','CE','','Fotógrafo','Amigos',0,'',14],
+    ['Lúcia Alves','(11) 97455-1029','lucia.alves@exemplo.com','','São Paulo','SP','','Professora','Pessoal',0,'',20],
+    ['Dr. Pedro Rocha','(85) 3220-9981','consultorio@exemplo.com','Rua Silva Jatahy, 500','Fortaleza','CE','Clínica Vida','Dentista','Outros',0,'Consulta de rotina em junho.',27],
+    ['Ana Clara Menezes','+55 85 98702-6613','ana.menezes@exemplo.com','','Eusébio','CE','Banco Aurora','Analista de crédito','Trabalho',0,'',33],
+    ['Tomás Ribeiro','(21) 98120-7745','','','Rio de Janeiro','RJ','','Engenheiro','Amigos',1,'Colega de intercâmbio.',41]];
+  db={next:1,contatos:ex.map(a=>({id:db.next++,nome:a[0],telefone:a[1],email:a[2],endereco:a[3],cidade:a[4],estado:a[5],empresa:a[6],profissao:a[7],categoria:a[8],favorito:!!a[9],observacoes:a[10],data_cadastro:dias(a[11]),ex:true}))};
+  salvar();
+}
+
+/* ---------- estado e rotas ---------- */
+const S={sel:null,open:false,openNext:false,q:'',cat:'',fav:false,ord:'az',dirty:false};
+const ORD={az:'Nome (A–Z)',za:'Nome (Z–A)',rec:'Mais recentes'};
+let rota='inicio';
+
+function go(h){
+  const seguir=()=>{S.dirty=false;if(location.hash==='#'+h)route();else location.hash=h};
+  if(S.dirty)return dialogo('Descartar alterações?','Há alterações não salvas no formulário. Deseja descartá-las?',[{label:'Continuar editando'},{label:'Descartar',cls:'danger',fn:seguir}]);
+  seguir();
+}
+window.addEventListener('hashchange',()=>{S.dirty=false;route()});
+
+const NAV=[['inicio','home','Início'],['contatos','users','Contatos'],['favoritos','star','Favoritos'],['dados','db','Dados']];
+function route(){
+  const h=location.hash.slice(1)||'inicio';
+  rota=h.startsWith('editar-')?'editar':h;
+  S.open=S.openNext;S.openNext=false;
+  const v=$('#view');
+  if(rota==='contatos'||rota==='favoritos'){S.fav=rota==='favoritos'}
+  const nav=rota==='editar'||rota==='novo'?'contatos':rota;
+  $('#menu').innerHTML=NAV.map(([k,i,t])=>`<button data-go="${k}" ${k===nav?'aria-current="page"':''}>${ic(i,k==='favoritos'&&0)}${t}</button>`).join('');
+  $('#newbtn').innerHTML=ic('plus')+'Novo contato';
+  atualizarTema();
+  if(rota==='inicio')telaInicio(v);
+  else if(rota==='contatos'||rota==='favoritos')telaContatos(v);
+  else if(rota==='novo')telaForm(v,null);
+  else if(rota==='editar'){const c=db.contatos.find(x=>x.id===+h.slice(7));c?telaForm(v,c):go('contatos')}
+  else if(rota==='dados')telaDados(v);
+  else go('inicio');
+  window.scrollTo(0,0);
+}
+
+/* ---------- avisos ---------- */
+function avisos(){
+  let h='';
+  if(!storageOk)h+=`<div class="note warn"><span>O navegador não permitiu salvar os dados. Os contatos valem só até fechar esta página. Use Dados &gt; Backup para guardar uma cópia.</span></div>`;
+  if(db.contatos.some(c=>c.ex))h+=`<div class="note"><span>Estes são contatos de exemplo, para você conhecer o sistema. Remova-os quando quiser começar a sua agenda.</span><button class="btn sm" data-act="rmex">Remover exemplos</button></div>`;
+  return h;
+}
+function toast(msg,bad){
+  const t=document.createElement('div');t.className='toast'+(bad?' bad':'');t.textContent=msg;
+  $('#toast').append(t);setTimeout(()=>t.remove(),3200);
+}
+let dlgAcoes=[],dlgFoco=null;
+function dialogo(titulo,texto,acoes,html){
+  dlgAcoes=acoes;dlgFoco=document.activeElement;
+  const m=$('#modal');
+  m.innerHTML=`<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dt"><h2 id="dt">${esc(titulo)}</h2>${html||`<p>${esc(texto)}</p>`}<div class="acts">${acoes.map((a,i)=>`<button class="btn ${a.cls||''} ${a.cls==='danger'?'solid':''}" data-dlg="${i}">${esc(a.label)}</button>`).join('')}</div></div>`;
+  m.hidden=false;m.querySelector('[data-dlg]').focus();
+}
+function fecharDialogo(){const m=$('#modal');m.hidden=true;m.innerHTML='';dlgFoco&&dlgFoco.focus&&dlgFoco.focus()}
+
+/* ---------- Início ---------- */
+function telaInicio(v){
+  const cs=db.contatos,n=cs.length;
+  const pes=cs.filter(c=>PESSOAIS.includes(c.categoria)).length,pro=cs.filter(c=>PROFISSIONAIS.includes(c.categoria)).length,fav=cs.filter(c=>c.favorito).length;
+  const por=CATS.map(c=>[c,cs.filter(x=>x.categoria===c).length]);
+  const rec=[...cs].sort((a,b)=>b.data_cadastro.localeCompare(a.data_cadastro)||b.id-a.id).slice(0,5);
+  v.innerHTML=`<div class="head"><h1>Início</h1><button class="btn primary" data-go="novo">${ic('plus')}Adicionar contato</button></div>${avisos()}
+  <div class="ledger">
+    <div><b>${n}</b><span>Total de contatos</span></div>
+    <div><b>${pes}</b><span>Pessoais</span><small>Pessoal, Família, Amigos</small></div>
+    <div><b>${pro}</b><span>Profissionais</span><small>Trabalho, Faculdade</small></div>
+    <div><b>${fav}</b><span class="fav">${ic('star',1)}<span style="margin:0;color:var(--ink-2)">Favoritos</span></span></div>
+  </div>
+  <section class="panel"><h2>Contatos por categoria</h2>
+    ${n?`<div class="dist" role="img" aria-label="Distribuição por categoria">${por.filter(p=>p[1]).map(([c,k])=>`<i style="flex:${k};background:var(--c${cx(c)})" title="${c}: ${k}"></i>`).join('')}</div>`:''}
+    <div class="legend">${por.map(([c,k])=>`<button style="${catStyle(c)}" data-act="cat" data-cat="${c}"><svg class="mark" viewBox="0 0 12 12" style="color:var(--cc)" aria-hidden="true">${MK[cx(c)]}</svg>${c}<b>${k}</b></button>`).join('')}</div>
+  </section>
+  <section class="panel"><h2>Últimos contatos cadastrados</h2>
+    ${rec.length?`<ul class="recent">${rec.map(c=>`<li style="${catStyle(c.categoria)}"><span class="avatar">${esc(iniciais(c.nome))}</span><div class="grow"><b>${esc(c.nome)}</b> ${c.favorito?`<span class="fav">${ic('star',1)}</span>`:''}<div class="sub" style="color:var(--ink-2);font-size:.86rem">${catTag(c.categoria)}</div></div><span class="date">${fmtData(c.data_cadastro)}</span><button class="btn sm" data-act="ver" data-id="${c.id}">Ver</button></li>`).join('')}</ul>`
+    :`<div class="empty"><h3>Nenhum contato ainda</h3>Cadastre o primeiro contato para ver o resumo aqui.<br><button class="btn primary" data-go="novo">${ic('plus')}Adicionar contato</button></div>`}
+  </section>`;
+}
+
+/* ---------- Contatos e Favoritos ---------- */
+function telaContatos(v){
+  const fv=rota==='favoritos';
+  v.innerHTML=`<div class="head"><h1>${fv?'Favoritos':'Contatos'}</h1><button class="btn primary" data-go="novo">${ic('plus')}Adicionar contato</button></div>${avisos()}
+  <div class="tools">
+    <div class="search">${ic('search')}<input id="q" type="search" placeholder="Pesquisar por nome, telefone, e-mail ou empresa" aria-label="Pesquisar contatos" value="${esc(S.q)}" autocomplete="off"></div>
+    <select id="ord" aria-label="Ordenar">${Object.entries(ORD).map(([k,t])=>`<option value="${k}" ${S.ord===k?'selected':''}>${t}</option>`).join('')}</select>
+  </div>
+  <div class="chips" id="chips"></div>
+  <div class="split"><div><div class="listcard" id="listcard"></div><p class="count" id="count"></p></div><aside class="detail" id="detail" aria-label="Detalhes do contato"></aside></div>`;
+  $('#q').addEventListener('input',e=>{S.q=e.target.value;desenharLista()});
+  $('#ord').addEventListener('change',e=>{S.ord=e.target.value;desenharLista()});
+  desenharChips();desenharLista();
+}
+function desenharChips(){
+  const el=$('#chips');if(!el)return;
+  const fv=rota==='favoritos';
+  el.innerHTML=`<button class="chip" data-act="cat" data-cat="" aria-pressed="${!S.cat}">Todas</button>`+
+    CATS.map(c=>`<button class="chip" style="${catStyle(c)}" data-act="cat" data-cat="${c}" aria-pressed="${S.cat===c}"><svg class="mark" viewBox="0 0 12 12" style="color:${S.cat===c?'inherit':'var(--cc)'}" aria-hidden="true">${MK[cx(c)]}</svg>${c}</button>`).join('')+
+    (fv?'':`<button class="chip" data-act="onlyfav" aria-pressed="${S.fav}">${ic('star',S.fav)}Só favoritos</button>`);
+}
+function filtrar(){
+  const t=plain(S.q.trim()),dig=/[a-z]/.test(t)?'':t.replace(/\D/g,'');
+  let l=db.contatos.filter(c=>(!S.cat||c.categoria===S.cat)&&(!S.fav||c.favorito));
+  if(t)l=l.filter(c=>[c.nome,c.telefone,c.email,c.empresa].some(x=>plain(x).includes(t))||(dig&&normTel(c.telefone).includes(dig)));
+  const cmp=(a,b)=>a.nome.localeCompare(b.nome,'pt-BR',{sensitivity:'base'});
+  if(S.ord==='rec')l.sort((a,b)=>b.data_cadastro.localeCompare(a.data_cadastro)||b.id-a.id);
+  else l.sort((a,b)=>S.ord==='za'?cmp(b,a):cmp(a,b));
+  return l;
+}
+function row(c){
+  return `<button class="row" style="${catStyle(c.categoria)}" data-act="sel" data-id="${c.id}" aria-current="${S.sel===c.id}"><span class="avatar">${esc(iniciais(c.nome))}</span><span class="who"><span class="nm"><span>${esc(c.nome)}</span>${c.favorito?`<span class="fav" title="Favorito">${ic('star',1)}</span>`:''}</span><span class="sub" style="display:block">${esc(c.telefone)}${c.empresa?' · '+esc(c.empresa):''}</span></span>${catTag(c.categoria)}</button>`;
+}
+function desenharLista(){
+  const card=$('#listcard');if(!card)return;
+  const l=filtrar();
+  if(S.sel&&!l.some(c=>c.id===S.sel))S.sel=null;
+  if(!l.length){
+    const vazio=!db.contatos.length;
+    card.innerHTML=`<div class="empty"><h3>${vazio?'Nenhum contato ainda':'Nenhum contato encontrado'}</h3>${vazio?'Adicione o primeiro contato da sua agenda.':'Tente outro termo ou remova os filtros.'}<br>${vazio?`<button class="btn primary" data-go="novo">${ic('plus')}Adicionar contato</button>`:`<button class="btn" data-act="limpar">Limpar filtros</button>`}</div>`;
+  }else if(S.ord==='rec'){
+    card.innerHTML=l.map(row).join('');
+  }else{
+    const g={};l.forEach(c=>{const k=plain(c.nome).trim()[0]?.toUpperCase();const L=/[A-Z]/.test(k||'')?k:'#';(g[L]=g[L]||[]).push(c)});
+    const letras=Object.keys(g).sort((a,b)=>a==='#'?1:b==='#'?-1:a.localeCompare(b));
+    if(S.ord==='za')letras.reverse();
+    card.innerHTML=letras.map(L=>`<section class="group" id="g-${L==='#'?'num':L}"><h3>${L}</h3>${g[L].map(row).join('')}</section>`).join('')+
+      `<nav class="rail" aria-label="Ir para a letra">${'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(L=>`<button data-act="letra" data-l="${L}" ${g[L]?'':'disabled'} aria-label="Letra ${L}">${L}</button>`).join('')}</nav>`;
+  }
+  $('#count').textContent=`${l.length} contato(s) encontrado(s)`;
+  desenharDetalhe();
+}
+function desenharDetalhe(){
+  const d=$('#detail');if(!d)return;
+  const c=db.contatos.find(x=>x.id===S.sel);
+  d.classList.toggle('open',!!c&&S.open);
+  if(!c){d.innerHTML=`<div class="empty"><h3>Selecione um contato</h3>Os detalhes aparecem aqui.</div>`;return}
+  const campos=[['Telefone',c.telefone],['E-mail',c.email],['Endereço',c.endereco],['Cidade',c.cidade],['Estado',c.estado],['Empresa',c.empresa],['Profissão',c.profissao],['Observações',c.observacoes],['Cadastrado em',fmtData(c.data_cadastro)]];
+  d.innerHTML=`<button class="btn sm back" data-act="fechar">${ic('back')}Voltar à lista</button>
+  <div class="top" style="${catStyle(c.categoria)}"><span class="avatar lg">${esc(iniciais(c.nome))}</span><h2>${esc(c.nome)}</h2>${catTag(c.categoria)}${c.favorito?`<span class="fav" style="display:inline-flex;gap:5px;align-items:center;font-size:.85rem;font-weight:500">${ic('star',1)}Favorito</span>`:''}</div>
+  <div class="acts">
+    <button class="btn" data-act="fav" data-id="${c.id}">${ic('star',c.favorito)}${c.favorito?'Desfavoritar':'Favoritar'}</button>
+    <button class="btn primary" data-go="editar-${c.id}">${ic('edit')}Editar</button>
+    <button class="btn" data-act="copiar" data-v="${esc(c.telefone)}" data-w="Telefone">${ic('copy')}Copiar telefone</button>
+    <button class="btn" data-act="copiar" data-v="${esc(c.email)}" data-w="E-mail" ${c.email?'':'disabled'}>${ic('copy')}Copiar e-mail</button>
+  </div>
+  <dl>${campos.map(([t,x])=>`<div><dt>${t}</dt><dd>${esc(x)||'—'}</dd></div>`).join('')}</dl>
+  <button class="btn danger wide" style="width:100%;margin-top:20px" data-act="excluir" data-id="${c.id}">${ic('trash')}Excluir contato</button>`;
+}
+
+/* ---------- Formulário ---------- */
+function telaForm(v,c){
+  const x=c||{nome:'',telefone:'',email:'',endereco:'',cidade:'',estado:'',empresa:'',profissao:'',categoria:'Pessoal',observacoes:'',favorito:false};
+  const f=(id,t,extra='',ph='',full='')=>`<div class="${full}"><label class="l" for="f-${id}">${t}</label><input class="field" id="f-${id}" name="${id}" value="${esc(x[id])}" placeholder="${ph}" ${extra}><span class="err" id="e-${id}" role="alert"></span></div>`;
+  v.innerHTML=`<div class="head"><h1>${c?'Editar contato':'Novo contato'}</h1></div>
+  <form class="form" id="form" novalidate><div class="grid">
+    ${f('nome','Nome completo *','autocomplete="off"','','full')}
+    ${f('telefone','Telefone *','inputmode="tel"','(85) 99999-1234')}
+    ${f('email','E-mail','inputmode="email"','nome@dominio.com')}
+    ${f('endereco','Endereço','','','full')}
+    ${f('cidade','Cidade')}
+    <div><label class="l" for="f-estado">Estado</label><select class="field" id="f-estado" name="estado" style="width:100%"><option value="">Selecione</option>${UFS.map(u=>`<option ${x.estado===u?'selected':''}>${u}</option>`).join('')}</select></div>
+    ${f('empresa','Empresa')}
+    ${f('profissao','Profissão')}
+    <div><label class="l" for="f-categoria">Categoria</label><select class="field" id="f-categoria" name="categoria" style="width:100%">${CATS.map(k=>`<option ${x.categoria===k?'selected':''}>${k}</option>`).join('')}</select></div>
+    <div><span class="l" style="display:block;font-weight:500;font-size:.88rem;margin-bottom:5px">Destaque</span><label class="check"><input type="checkbox" id="f-favorito" ${x.favorito?'checked':''}>Marcar como favorito</label></div>
+    <div class="full"><label class="l" for="f-observacoes">Observações</label><textarea class="field" id="f-observacoes" name="observacoes">${esc(x.observacoes)}</textarea></div>
+  </div>
+  <div class="bar"><span style="margin-right:auto;color:var(--ink-2);font-size:.85rem;align-self:center">* campos obrigatórios</span><button type="button" class="btn" data-go="contatos">Cancelar</button><button class="btn primary" type="submit">Salvar contato</button></div></form>`;
+  const form=$('#form');
+  form.addEventListener('input',()=>{S.dirty=true});
+  form.addEventListener('submit',e=>{
+    e.preventDefault();
+    const g=id=>form.elements[id].value.trim();
+    const dados={nome:g('nome'),telefone:g('telefone'),email:g('email'),endereco:g('endereco'),cidade:g('cidade'),estado:g('estado'),empresa:g('empresa'),profissao:g('profissao'),categoria:g('categoria'),observacoes:g('observacoes'),favorito:$('#f-favorito').checked};
+    const er=validar(dados,c&&c.id);
+    ['nome','telefone','email','categoria'].forEach(k=>{const el=$('#e-'+k);if(el){el.textContent=er[k]||'';const inp=$('#f-'+k);inp&&inp.setAttribute('aria-invalid',er[k]?'true':'false')}});
+    if(Object.keys(er).length){toast('Verifique os campos destacados.',true);const p=['nome','telefone','email'].find(k=>er[k]);p&&$('#f-'+p).focus();return}
+    let id;
+    if(c){Object.assign(c,dados,{ex:false});id=c.id}
+    else{id=db.next++;db.contatos.push({id,...dados,data_cadastro:new Date().toISOString()})}
+    salvar();S.dirty=false;S.sel=id;
+    toast('Contato salvo com sucesso!');
+    if(S.cat&&S.cat!==dados.categoria)S.cat='';
+    if(rota!=='contatos'||location.hash!=='#contatos')location.hash='contatos';else route();
+  });
+  setTimeout(()=>$('#f-nome').focus(),50);
+}
+
+/* ---------- Dados: CSV e backup ---------- */
+const COLS=['nome','telefone','email','endereco','cidade','estado','empresa','profissao','categoria','observacoes','favorito','data_cadastro'];
+const PERIGO=/^[=+\-@\t\r]/;
+function csvCampo(s){s=String(s);if(PERIGO.test(s)&&!telOk(s))s="'"+s;return /[;"\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}
+function gerarCSV(){
+  const l=[COLS.join(';')];
+  [...db.contatos].sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR')).forEach(c=>l.push(COLS.map(k=>csvCampo(k==='favorito'?(c.favorito?'sim':'não'):c[k]??'')).join(';')));
+  return l.join('\r\n');
+}
+function lerCSV(t,sep){
+  const rows=[];let row=[],f='',q=false;
+  for(let i=0;i<t.length;i++){const ch=t[i];
+    if(q){if(ch==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=ch}
+    else if(ch==='"')q=true;
+    else if(ch===sep){row.push(f);f=''}
+    else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f=''}
+    else f+=ch}
+  if(f!==''||row.length){row.push(f);rows.push(row)}
+  return rows;
+}
+function importarCSV(texto){
+  texto=texto.replace(/^\uFEFF/,'').trim();
+  if(!texto)throw new Error('O texto está vazio.');
+  const prim=texto.split(/\r?\n/)[0];
+  const sep=(prim.match(/;/g)||[]).length>=(prim.match(/,/g)||[]).length?';':',';
+  const rows=lerCSV(texto,sep);
+  const cab=rows[0].map(h=>plain(h).trim().replace(/-/g,'').replace(/\s+/g,'_'));
+  if(!cab.includes('nome')||!cab.includes('telefone'))throw new Error("O CSV precisa ter as colunas 'nome' e 'telefone'.");
+  const catMap=Object.fromEntries(CATS.map(c=>[plain(c),c]));
+  let ok=0;const ign=[];
+  rows.slice(1).forEach((r,i)=>{
+    if(!r.some(x=>x.trim()))return;
+    const d={};cab.forEach((k,j)=>{if(COLS.includes(k)&&k!=='data_cadastro'){let s=(r[j]||'').trim();if(s.startsWith("'")&&PERIGO.test(s.slice(1)))s=s.slice(1);d[k]=s}});
+    const cat=d.categoria||'';d.categoria=catMap[plain(cat)]||cat||'Outros';
+    d.favorito=['sim','1','true'].includes(plain(d.favorito||''));
+    const c={nome:'',telefone:'',email:'',endereco:'',cidade:'',estado:'',empresa:'',profissao:'',observacoes:'',...d};
+    const er=validar(c);
+    if(Object.keys(er).length){ign.push('Registro '+(i+2)+': '+Object.values(er).join(' '));return}
+    db.contatos.push({id:db.next++,...c,data_cadastro:new Date().toISOString()});ok++;
+  });
+  salvar();return{ok,ign};
+}
+function telaDados(v){
+  const csv=gerarCSV(),json=JSON.stringify(db.contatos.map(({ex,...c})=>c),null,1);
+  v.innerHTML=`<div class="head"><h1>Dados</h1></div>${avisos()}
+  <p style="margin:-8px 0 16px;color:var(--ink-2);max-width:62ch">Seus contatos ficam salvos neste navegador. Para levá-los a outro lugar, copie o texto de uma das opções abaixo e cole em um arquivo.</p>
+  <div class="cols">
+  <section class="panel"><h2>Exportar CSV</h2><p>${db.contatos.length} contato(s). Cole em um arquivo com extensão .csv. Abre no Excel em português.</p>
+    <textarea id="csv-out" readonly aria-label="CSV dos contatos">${esc(csv)}</textarea>
+    <div class="line"><button class="btn primary" data-act="copiartxt" data-src="csv-out" data-w="CSV">${ic('copy')}Copiar CSV</button></div></section>
+  <section class="panel"><h2>Importar CSV</h2><p>Precisa das colunas nome e telefone. Escolha um arquivo ou cole o conteúdo.</p>
+    <div class="line" style="margin-bottom:10px"><input type="file" id="csv-file" accept=".csv,text/csv,text/plain" aria-label="Arquivo CSV"></div>
+    <textarea id="csv-in" placeholder="nome;telefone;email;categoria&#10;Maria Souza;(85) 99999-1234;maria@exemplo.com;Amigos" aria-label="Conteúdo do CSV"></textarea>
+    <div class="line"><button class="btn primary" data-act="importar">Importar contatos</button></div></section>
+  <section class="panel"><h2>Backup</h2><p>Uma cópia completa dos contatos em formato JSON. Guarde em um arquivo de texto.</p>
+    <textarea id="bk-out" readonly aria-label="Backup em JSON">${esc(json)}</textarea>
+    <div class="line"><button class="btn primary" data-act="copiartxt" data-src="bk-out" data-w="Backup">${ic('copy')}Copiar backup</button></div></section>
+  <section class="panel"><h2>Restaurar backup</h2><p>Cole um backup gerado aqui. Os contatos atuais serão substituídos.</p>
+    <div class="line" style="margin-bottom:10px"><input type="file" id="bk-file" accept=".json,application/json,text/plain" aria-label="Arquivo de backup"></div>
+    <textarea id="bk-in" placeholder="[ { &quot;nome&quot;: … } ]" aria-label="Conteúdo do backup"></textarea>
+    <div class="line"><button class="btn danger" data-act="restaurar">Restaurar backup</button></div></section>
+  </div>`;
+  const ler=(inp,alvo)=>$('#'+inp).addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{
+    let t;try{t=new TextDecoder('utf-8',{fatal:true}).decode(r.result)}catch(_){t=new TextDecoder('windows-1252').decode(r.result)}
+    $('#'+alvo).value=t};r.readAsArrayBuffer(f)});
+  ler('csv-file','csv-in');ler('bk-file','bk-in');
+}
+function restaurar(){
+  let arr;
+  try{arr=JSON.parse($('#bk-in').value)}catch(e){return toast('O texto não é um backup válido.',true)}
+  if(!Array.isArray(arr)||!arr.length||!arr.every(c=>c&&c.nome&&c.telefone))return toast('O backup precisa ser uma lista de contatos com nome e telefone.',true);
+  dialogo('Restaurar backup?',`Os ${db.contatos.length} contato(s) atuais serão substituídos por ${arr.length} do backup. Essa ação não pode ser desfeita.`,[{label:'Cancelar'},{label:'Restaurar',cls:'danger',fn:()=>{
+    let n=1;db={next:1,contatos:arr.map(c=>({...c}))};
+    db.contatos.forEach(c=>{c.id=n++;c.favorito=!!c.favorito;c.categoria=CATS.includes(c.categoria)?c.categoria:'Outros';c.data_cadastro=c.data_cadastro||new Date().toISOString();delete c.ex});
+    db.next=n;S.sel=null;salvar();toast('Backup restaurado.');route()}}]);
+}
+
+/* ---------- tema ---------- */
+function escuro(){const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches}
+function atualizarTema(){const b=$('#theme');if(b)b.innerHTML=escuro()?ic('sun')+'Tema claro':ic('moon')+'Tema escuro'}
+
+/* ---------- eventos ---------- */
+function copiar(txt,what){
+  const ok=()=>toast(what+' copiado para a área de transferência.');
+  const alt=()=>{const t=document.createElement('textarea');t.value=txt;t.style.cssText='position:fixed;opacity:0';document.body.append(t);t.select();let r=false;try{r=document.execCommand('copy')}catch(e){}t.remove();r?ok():toast('Não foi possível copiar. Selecione o texto e use Ctrl+C.',true)};
+  try{navigator.clipboard.writeText(txt).then(ok,alt)}catch(e){alt()}
+}
+document.addEventListener('click',e=>{
+  const dl=e.target.closest('[data-dlg]');
+  if(dl){const a=dlgAcoes[+dl.dataset.dlg];fecharDialogo();a.fn&&a.fn();return}
+  if(e.target.id==='modal'){fecharDialogo();return}
+  if(e.target.closest('#theme')){const t=escuro()?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('cf.theme',t)}catch(_){}atualizarTema();return}
+  const g=e.target.closest('[data-go]');if(g){go(g.dataset.go);return}
+  const b=e.target.closest('[data-act]');if(!b)return;
+  const id=+b.dataset.id,a=b.dataset.act;
+  if(a==='sel'){S.sel=id;S.open=true;desenharLista()}
+  else if(a==='fechar'){S.open=false;desenharDetalhe()}
+  else if(a==='ver'){S.sel=id;S.openNext=true;S.q='';S.cat='';S.fav=false;go('contatos')}
+  else if(a==='cat'){S.cat=b.dataset.cat;if(rota==='inicio'){S.fav=false;S.q='';go('contatos')}else{desenharChips();desenharLista()}}
+  else if(a==='onlyfav'){S.fav=!S.fav;desenharChips();desenharLista()}
+  else if(a==='limpar'){S.q='';S.cat='';if(rota==='contatos')S.fav=false;const q=$('#q');if(q)q.value='';desenharChips();desenharLista()}
+  else if(a==='letra'){const el=$('#g-'+b.dataset.l);el&&el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}
+  else if(a==='fav'){const c=db.contatos.find(x=>x.id===id);c.favorito=!c.favorito;salvar();toast(c.favorito?'Adicionado aos favoritos.':'Removido dos favoritos.');desenharLista()}
+  else if(a==='copiar')copiar(b.dataset.v,b.dataset.w);
+  else if(a==='copiartxt'){const t=$('#'+b.dataset.src);t.select();copiar(t.value,b.dataset.w)}
+  else if(a==='excluir'){const c=db.contatos.find(x=>x.id===id);dialogo('Confirmar exclusão',`Deseja realmente excluir “${c.nome}”?\nEssa ação não pode ser desfeita.`,[{label:'Cancelar'},{label:'Excluir',cls:'danger',fn:()=>{db.contatos=db.contatos.filter(x=>x.id!==id);S.sel=null;salvar();toast('Contato excluído.');desenharLista()}}])}
+  else if(a==='rmex'){const n=db.contatos.filter(c=>c.ex).length;dialogo('Remover contatos de exemplo?',`${n} contato(s) de exemplo serão excluídos. Os contatos que você cadastrou continuam salvos.`,[{label:'Cancelar'},{label:'Remover exemplos',cls:'danger',fn:()=>{db.contatos=db.contatos.filter(c=>!c.ex);S.sel=null;salvar();toast('Exemplos removidos.');route()}}])}
+  else if(a==='importar'){try{const r=importarCSV($('#csv-in').value);let m=r.ok+' contato(s) importado(s).';if(r.ign.length)m+='\n\n'+r.ign.length+' registro(s) ignorado(s):\n'+r.ign.slice(0,6).join('\n')+(r.ign.length>6?'\n…':'');
+    dialogo('Importação concluída',m,[{label:'Ver contatos',cls:'primary',fn:()=>go('contatos')}])}catch(er){toast(er.message,true)}}
+  else if(a==='restaurar')restaurar();
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden)fecharDialogo()});
+
+try{const t=localStorage.getItem('cf.theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(_){}
+carregar();
+route();
+</script>
+</body>
+</html>
